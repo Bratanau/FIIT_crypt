@@ -20,22 +20,19 @@ type RSAPrivateKey struct {
 }
 
 type RSAKeyPair struct {
-	Public  RSAPublicKey
+	Public RSAPublicKey
 	Private RSAPrivateKey
 }
 
-// RSAService owns a nested key-generation service and the currently active pair.
-type RSAService struct {
-	KeyGenerator *RSAKeyGenerator
-	active       *RSAKeyPair
+type RSAKeyGenerator struct {
+	test PrimalityTest
+	confidence float64
+	bitLength int
 }
 
-// RSAKeyGenerator is the Go equivalent of the nested key-generation service.
-// Go has no nested type declarations, so RSAService owns this service.
-type RSAKeyGenerator struct {
-	test       PrimalityTest
-	confidence float64
-	bitLength  int
+type RSAService struct {
+	KeyGenerator *RSAKeyGenerator
+	active *RSAKeyPair
 }
 
 func NewRSAService(kind PrimalityKind, minimumConfidence float64, bitLength int) (*RSAService, error) {
@@ -126,7 +123,7 @@ func (generator *RSAKeyGenerator) generateKeyPair(vulnerableToWiener bool) (RSAK
 			continue
 		}
 		return RSAKeyPair{
-			Public:  RSAPublicKey{N: new(big.Int).Set(n), E: e},
+			Public: RSAPublicKey{N: new(big.Int).Set(n), E: e},
 			Private: RSAPrivateKey{N: new(big.Int).Set(n), D: d},
 		}, nil
 	}
@@ -254,8 +251,6 @@ func (service *RSAService) Decrypt(ciphertext []byte) ([]byte, error) {
 	return RSADecrypt(ciphertext, service.active.Private)
 }
 
-// RSAEncrypt uses length-framed, fixed-width ciphertext blocks. It does not add
-// probabilistic encryption padding and therefore is for coursework only.
 func RSAEncrypt(data []byte, key RSAPublicKey) ([]byte, error) {
 	if key.N == nil || key.E == nil || key.N.Cmp(big.NewInt(3)) < 0 ||
 		key.N.Bit(0) == 0 || key.E.Cmp(big.NewInt(1)) <= 0 || key.E.Cmp(key.N) >= 0 {
@@ -356,9 +351,11 @@ func cloneKeyPair(pair RSAKeyPair) RSAKeyPair {
 }
 
 func absDifference(a, b *big.Int) *big.Int {
-	return new(big.Int).Abs(new(big.Int).Sub(a, b))
+	z := new(big.Int).Sub(a, b)
+	return z.Abs(z)
 }
 
 func fourthRoot(n *big.Int) *big.Int {
-	return new(big.Int).Sqrt(new(big.Int).Sqrt(new(big.Int).Set(n)))
+	z := new(big.Int).Sqrt(n)
+	return z.Sqrt(z)
 }

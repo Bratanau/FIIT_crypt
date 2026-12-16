@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Криптографическое файловое хранилище</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080c12;
+      --panel: rgba(15, 21, 31, 0.88);
+      --panel-inner: rgba(9, 13, 20, 0.58);
+      --input-bg: #0a0f17;
+      --line: rgba(148, 163, 184, 0.16);
+      --line-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --muted: #8b9bb4;
+      --accent: #2dd4bf;
+      --accent-2: #14b8a6;
+      --accent-ink: #042320;
+      --danger: #f43f5e;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(45, 212, 191, 0.14), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 85% 15%, rgba(56, 189, 248, 0.08), transparent 65%),
+        linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      width: 100%;
+      max-width: 1060px;
+      margin: auto;
+      padding: 36px 20px 56px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 3.2vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      text-align: center;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin: 0 auto 28px;
+      text-align: center;
+      font-size: 14px;
+      max-width: 680px;
+    }
+
+    .grid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .card {
+      width: 100%;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow:
+        0 24px 60px -12px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    #authCard {
+      max-width: 430px;
+      padding: 32px 30px;
+    }
+
+    #vaultCard {
+      max-width: 1020px;
+    }
+
+    .vault-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .vault-head h2 {
+      margin: 0;
+    }
+
+    .vault-head .row {
+      margin-top: 0;
+      gap: 8px;
+    }
+
+    .vault-body {
+      display: grid;
+      grid-template-columns: minmax(310px, 1fr) minmax(340px, 1.15fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .vault-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .field-block {
+      background: var(--panel-inner);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .field-block > label:first-child {
+      margin-top: 0;
+    }
+
+    .vault-files-panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: var(--panel-inner);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .vault-files-panel::before {
+      content: "Зашифрованные файлы";
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      margin: 14px 0 6px;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--input-bg);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 14.5px;
+      font-family: inherit;
+      transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.16);
+    }
+
+    input::placeholder {
+      color: #5b6b84;
+      font-family: system-ui, -apple-system, sans-serif;
+      letter-spacing: normal;
+      font-size: 13.5px;
+    }
+
+    select {
+      appearance: none;
+      padding-right: 36px;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b9bb4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+
+    select option {
+      background: #0f1621;
+      color: var(--text);
+    }
+
+    #key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+
+    input[type="file"] {
+      padding: 8px;
+      background: rgba(10, 15, 23, 0.75);
+      border: 1px dashed var(--line-strong);
+      color: var(--muted);
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    input[type="file"]:hover {
+      border-color: rgba(45, 212, 191, 0.5);
+    }
+
+    input[type="file"]::file-selector-button {
+      border: 1px solid var(--line);
+      background: #1a2434;
+      color: var(--text);
+      padding: 7px 12px;
+      margin-right: 12px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background .15s ease, border-color .15s ease;
+    }
+
+    input[type="file"]::file-selector-button:hover {
+      background: #233146;
+      border-color: var(--line-strong);
+    }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+      color: var(--accent-ink);
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform .15s ease, filter .15s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease, color .18s ease;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(45, 212, 191, 0.22);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button.secondary {
+      background: #182232;
+      color: #e2e8f0;
+      border-color: var(--line);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      filter: none;
+      background: #212f44;
+      border-color: var(--line-strong);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+    }
+
+    button.danger {
+      background: rgba(244, 63, 94, 0.12);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.32);
+    }
+
+    button.danger:hover:not(:disabled) {
+      filter: none;
+      background: #e11d48;
+      color: #ffffff;
+      border-color: #e11d48;
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.28);
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    #authCard .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    #authCard .row button,
+    #generateKeyBtn,
+    #uploadBtn {
+      width: 100%;
+      min-height: 42px;
+    }
+
+    #uploadBtn {
+      min-height: 44px;
+      font-size: 14.5px;
+    }
+
+    .key-hint {
+      margin: 12px 0 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--warn);
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      border-radius: 9px;
+      padding: 8px 11px;
+    }
+
+    #files {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 470px;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
+    }
+
+    #files > p.meta {
+      margin: auto;
+      text-align: center;
+      padding: 36px 16px;
+      font-size: 14px;
+    }
+
+    .file {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      background: rgba(20, 28, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 10px;
+      padding: 12px 14px;
+      transition: background .16s ease, border-color .16s ease;
+    }
+
+    .file:hover {
+      background: rgba(27, 37, 54, 0.9);
+      border-color: rgba(45, 212, 191, 0.28);
+    }
+
+    .file-name {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 2px;
+    }
+
+    .file .row {
+      margin-top: 0;
+      flex-wrap: nowrap;
+      gap: 8px;
+    }
+
+    .file .row button {
+      padding: 7px 12px;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+
+    .status {
+      font-size: 13.5px;
+      font-weight: 500;
+      border-radius: 10px;
+      transition: all .2s ease;
+    }
+
+    .status:empty {
+      min-height: 0;
+      margin-top: 0;
+      padding: 0;
+    }
+
+    .status:not(:empty) {
+      margin-top: 18px;
+      padding: 10px 14px;
+      color: var(--ok);
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+
+    .status:not(:empty).error {
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.12);
+      border-color: rgba(244, 63, 94, 0.32);
+    }
+
+    .hidden { display: none !important; }
+    code { color: #b9cff1; }
+
+    @media (max-width: 860px) {
+      .vault-body {
+        grid-template-columns: 1fr;
+      }
+      #files {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 540px) {
+      main {
+        padding: 24px 14px 44px;
+      }
+      .card, #authCard {
+        padding: 22px 18px;
+        border-radius: 16px;
+      }
+      #authCard .row {
+        grid-template-columns: 1fr;
+      }
+      .file {
+        grid-template-columns: 1fr;
+      }
+      .file .row {
+        justify-content: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Криптографическое файловое хранилище</h1>
+  <p class="subtitle">Camellia / LOKI97 · шифрование выполняется в браузере · файл и ключ не отправляются серверу</p>
+  <div class="grid">
+    <section class="card" id="authCard">
+      <h2 id="authTitle">Регистрация</h2>
+      <label for="login">Логин</label><input id="login" autocomplete="username">
+      <label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password">
+      <div class="row">
+        <button id="registerBtn">Зарегистрироваться</button>
+        <button class="secondary" id="loginBtn">Войти</button>
+      </div>
+      <div id="authStatus" class="status"></div>
+    </section>
+
+    <section class="card hidden" id="vaultCard">
+      <div class="vault-head">
+        <h2>Файловое хранилище</h2>
+        <div class="row">
+          <button class="secondary" id="refreshBtn">Обновить список</button>
+          <button class="secondary" id="logoutBtn">Выйти</button>
+        </div>
+      </div>
+
+      <div class="vault-body">
+        <div class="vault-panel">
+          <div class="field-block">
+            <label for="algorithm">Алгоритм шифрования</label>
+            <select id="algorithm"><option value="camellia">Camellia-128</option><option value="loki97">LOKI97-128/192/256</option></select>
+            <label for="key">Ключ в шестнадцатеричном формате</label>
+            <input id="key" autocomplete="off" spellcheck="false" placeholder="16 байт для Camellia-128 или 32 байта для LOKI97-256">
+            <div class="row"><button class="secondary" id="generateKeyBtn" type="button">Сгенерировать ключ</button></div>
+            <p class="meta key-hint">Сохраните ключ отдельно: без него расшифровать файл не получится.</p>
+          </div>
+
+          <div class="field-block">
+            <label for="fileInput">Файл для загрузки</label>
+            <input id="fileInput" type="file">
+            <div class="row"><button id="uploadBtn">Зашифровать и загрузить</button></div>
+          </div>
+        </div>
+
+        <div class="vault-files-panel">
+          <div id="files"></div>
+        </div>
+      </div>
+
+      <div id="vaultStatus" class="status"></div>
+    </section>
+  </div>
+</main>
+<script>
+let token = sessionStorage.getItem("cryptoToken") || "";
+const $ = id => document.getElementById(id);
+
+async function api(path, options={}) {
+  options.headers = {...(options.headers||{})};
+  if (token) options.headers.Authorization = "Bearer " + token;
+  if (options.body && typeof options.body !== "string") {
+    options.headers["Content-Type"]="application/json";
+    options.body=JSON.stringify(options.body);
+  }
+  const response=await fetch(path,options);
+  const text=await response.text();
+  let data={};
+  try { data=text?JSON.parse(text):{}; } catch { data={error:text}; }
+  if (!response.ok) throw new Error(data.error || "Ошибка HTTP "+response.status);
+  return data;
+}
+
+function setStatus(id,text,error=false){ const e=$(id); e.textContent=text; e.className="status"+(error?" error":""); }
+function showVault(){ $("authCard").classList.add("hidden"); $("vaultCard").classList.remove("hidden"); refreshFiles(); }
+function showAuth(){ $("authCard").classList.remove("hidden"); $("vaultCard").classList.add("hidden"); }
+if(token) showVault();
+
+$("registerBtn").onclick=async()=>{ try { await api("/api/register",{method:"POST",body:{login:$("login").value,password:$("password").value}}); setStatus("authStatus","Пользователь зарегистрирован"); } catch(e){setStatus("authStatus",e.message,true);} };
+$("loginBtn").onclick=async()=>{ try { const r=await api("/api/auth",{method:"POST",body:{login:$("login").value,password:$("password").value}}); token=r.token; sessionStorage.setItem("cryptoToken",token); setStatus("authStatus","Авторизация выполнена"); showVault(); } catch(e){setStatus("authStatus",e.message,true);} };
+$("logoutBtn").onclick=()=>{ token=""; sessionStorage.removeItem("cryptoToken"); showAuth(); };
+
+async function refreshFiles(){
+  if(!token)return;
+  try {
+    const r=await api("/api/files");
+    const root=$("files"); root.innerHTML="";
+    if(!r.files.length){ root.innerHTML='<p class="meta">Файлы отсутствуют.</p>'; return; }
+    r.files.forEach(record=>{
+      const row=document.createElement("div"); row.className="file";
+      row.innerHTML='<div><div class="file-name"></div><div class="meta"></div></div><div class="row"></div>';
+      row.querySelector(".file-name").textContent=record.name;
+      row.querySelector(".meta").textContent=record.algorithm+" · исходный размер "+record.plainSize+" байт";
+      const actions=row.querySelector(".row");
+      const download=document.createElement("button"); download.className="secondary"; download.textContent="Скачать";
+      const remove=document.createElement("button"); remove.className="danger"; remove.textContent="Удалить";
+      download.onclick=()=>downloadFile(record);
+      remove.onclick=()=>deleteFile(record);
+      actions.append(download,remove); root.append(row);
+    });
+  }catch(e){setStatus("vaultStatus",e.message,true);}
+}
+$("refreshBtn").onclick=refreshFiles;
+
+function generateKey(){
+  const algorithm=$("algorithm").value;
+  const size=algorithm==="camellia"?16:32;
+  if(!window.crypto||typeof window.crypto.getRandomValues!=="function")throw new Error("Генерация случайного ключа недоступна в этом браузере");
+  const bytes=window.crypto.getRandomValues(new Uint8Array(size));
+  $("key").value=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+  setStatus("vaultStatus","Создан ключ "+(size*8)+" бит. Сохраните его отдельно.");
+}
+$("generateKeyBtn").onclick=()=>{try{generateKey();}catch(e){setStatus("vaultStatus",e.message,true);}};
+
+function hexToBytes(hex){ if(!/^[0-9a-fA-F]*$/.test(hex)||hex.length%2) throw new Error("Ключ должен быть шестнадцатеричной строкой"); return Uint8Array.from(hex.match(/.{2}/g)||[],s=>parseInt(s,16)); }
+function bytesToBase64(bytes){let s=""; for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192)); return btoa(s);}
+function base64ToBytes(s){const b=atob(s);const out=new Uint8Array(b.length); for(let i=0;i<b.length;i++)out[i]=b.charCodeAt(i); return out;}
+
+function xorBytes(a,b){const r=new Uint8Array(a.length);for(let i=0;i<a.length;i++)r[i]=a[i]^b[i];return r;}
+function pkcs7Pad(data,size){const n=size-(data.length%size);const r=new Uint8Array(data.length+n);r.set(data);r.fill(n,data.length);return r;}
+function pkcs7Unpad(data,size){if(!data.length||data.length%size)throw new Error("Неверный размер зашифрованного файла");const n=data[data.length-1];if(n<1||n>size)throw new Error("Неверное заполнение");for(let i=data.length-n;i<data.length;i++)if(data[i]!=n)throw new Error("Неверное заполнение");return data.slice(0,data.length-n);}
+
+function encryptBlocks(data,algorithm,key){
+  if(algorithm==="camellia"){ if(key.length!==16)throw new Error("Camellia-128 требует ключ 16 байт"); const cipher=new Camellia(key);const padded=pkcs7Pad(data,16),out=new Uint8Array(padded.length);for(let i=0;i<out.length;i+=16)out.set(cipher.encrypt(padded.slice(i,i+16)),i);return out; }
+  if(algorithm==="loki97"){ if(![16,24,32].includes(key.length))throw new Error("LOKI97 требует ключ 16, 24 или 32 байта"); const cipher=new Loki97(key);const padded=pkcs7Pad(data,16),out=new Uint8Array(padded.length);for(let i=0;i<out.length;i+=16)out.set(cipher.encrypt(padded.slice(i,i+16)),i);return out; }
+  throw new Error("Неизвестный алгоритм");
+}
+
+function decryptBlocks(data,algorithm,key){
+  if(algorithm==="camellia"){if(key.length!==16)throw new Error("Camellia-128 требует ключ 16 байт");const cipher=new Camellia(key),out=new Uint8Array(data.length);for(let i=0;i<out.length;i+=16)out.set(cipher.decrypt(data.slice(i,i+16)),i);return pkcs7Unpad(out,16);}
+  if(algorithm==="loki97"){if(![16,24,32].includes(key.length))throw new Error("LOKI97 требует ключ 16, 24 или 32 байта");const cipher=new Loki97(key),out=new Uint8Array(data.length);for(let i=0;i<out.length;i+=16)out.set(cipher.decrypt(data.slice(i,i+16)),i);return pkcs7Unpad(out,16);}
+  throw new Error("Неизвестный алгоритм");
+}
+
+$("uploadBtn").onclick=async()=>{
+  try {
+    const file=$("fileInput").files[0]; if(!file)throw new Error("Выберите файл");
+    const key=hexToBytes($("key").value);
+    const plain=new Uint8Array(await file.arrayBuffer());
+    const cipherText=encryptBlocks(plain,$("algorithm").value,key);
+    await api("/api/files",{method:"POST",body:{name:file.name,algorithm:$("algorithm").value,plainSize:plain.length,ciphertext:bytesToBase64(cipherText)}});
+    setStatus("vaultStatus","Файл зашифрован в браузере и загружен");
+    $("fileInput").value=""; await refreshFiles();
+  }catch(e){setStatus("vaultStatus",e.message,true);}
+};
+
+async function downloadFile(record){
+  try {
+    const key=hexToBytes($("key").value);
+    const r=await api("/api/files/"+record.id);
+    const cipherText=base64ToBytes(r.ciphertext);
+    const plain=decryptBlocks(cipherText,record.algorithm,key);
+    const blob=new Blob([plain]); const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download=record.name;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+    setStatus("vaultStatus","Файл расшифрован и сохранён");
+  }catch(e){setStatus("vaultStatus",e.message,true);}
+}
+
+async function deleteFile(record){
+  if(!confirm("Удалить "+record.name+"?"))return;
+  try {await api("/api/files/"+record.id,{method:"DELETE"});setStatus("vaultStatus","Файл удалён");await refreshFiles();}catch(e){setStatus("vaultStatus",e.message,true);}
+}
+
+// Системы 64-битных операций используются только в учебных реализациях блочных шифров.
+const M=(1n<<64n)-1n;
+function u64(x){return BigInt(x)&M;}
+function rotl(x,n){n=BigInt(n)&63n;return n?u64((u64(x)<<n)|(u64(x)>>(64n-n))):u64(x);}
+function bytesToU64(a,off=0){let x=0n;for(let i=0;i<8;i++)x=(x<<8n)|BigInt(a[off+i]);return x;}
+function u64ToBytes(x){const r=new Uint8Array(8);for(let i=7;i>=0;i--){r[i]=Number(x&255n);x>>=8n;}return r;}
+function hexBytes(hex){return hexToBytes(hex);}
+
+// Ниже находится самостоятельная браузерная реализация Camellia-128.
+const S1=[0x70,0x82,0x2c,0xec,0xb3,0x27,0xc0,0xe5,0xe4,0x85,0x57,0x35,0xea,0x0c,0xae,0x41,0x23,0xef,0x6b,0x93,0x45,0x19,0xa5,0x21,0xed,0x0e,0x4f,0x4e,0x1d,0x65,0x92,0xbd,0x86,0xb8,0xaf,0x8f,0x7c,0xeb,0x1f,0xce,0x3e,0x30,0xdc,0x5f,0x5e,0xc5,0x0b,0x1a,0xa6,0xe1,0x39,0xca,0xd5,0x47,0x5d,0x3d,0xd9,0x01,0x5a,0xd6,0x51,0x56,0x6c,0x4d,0x8b,0x0d,0x9a,0x66,0xfb,0xcc,0xb0,0x2d,0x74,0x12,0x2b,0x20,0xf0,0xb1,0x84,0x99,0xdf,0x4c,0xcb,0xc2,0x34,0x7e,0x76,0x05,0x6d,0xb7,0xa9,0x31,0xd1,0x17,0x04,0xd7,0x14,0x58,0x3a,0x61,0xde,0x1b,0x11,0x1c,0x32,0x0f,0x9c,0x16,0x53,0x18,0xf2,0x22,0xfe,0x44,0xcf,0xb2,0xc3,0xb5,0x7a,0x91,0x24,0x08,0xe8,0xa8,0x60,0xfc,0x69,0x50,0xaa,0xd0,0xa0,0x7d,0xa1,0x89,0x62,0x97,0x54,0x5b,0x1e,0x95,0xe0,0xff,0x64,0xd2,0x10,0xc4,0x00,0x48,0xa3,0xf7,0x75,0xdb,0x8a,0x03,0xe6,0xda,0x09,0x3f,0xdd,0x94,0x87,0x5c,0x83,0x02,0xcd,0x4a,0x90,0x33,0x73,0x67,0xf6,0xf3,0x9d,0x7f,0xbf,0xe2,0x52,0x9b,0xd8,0x26,0xc8,0x37,0xc6,0x3b,0x81,0x96,0x6f,0x4b,0x13,0xbe,0x63,0x2e,0xe9,0x79,0xa7,0x8c,0x9f,0x6e,0xbc,0x8e,0x29,0xf5,0xf9,0xb6,0x2f,0xfd,0xb4,0x59,0x78,0x98,0x06,0x6a,0xe7,0x46,0x71,0xba,0xd4,0x25,0xab,0x42,0x88,0xa2,0x8d,0xfa,0x72,0x07,0xb9,0x55,0xf8,0xee,0xac,0x0a,0x36,0x49,0x2a,0x68,0x3c,0x38,0xf1,0xa4,0x40,0x28,0xd3,0x7b,0xbb,0xc9,0x43,0xc1,0x15,0xe3,0xad,0xf4,0x77,0xc7,0x80,0x9e];
+function rb(x,n){return ((x<<n)|(x>>(8-n)))&255}
+function S1b(x){return S1[x]} function S2b(x){return rb(S1b(x),1)} function S3b(x){return rb(S1b(x),7)} function S4b(x){return S1b(rb(x,1))}
+function camF(x,k){
+ x=u64(x^k); const x8=[Number((x>>56n)&255n),Number((x>>48n)&255n),Number((x>>40n)&255n),Number((x>>32n)&255n),Number((x>>24n)&255n),Number((x>>16n)&255n),Number((x>>8n)&255n),Number(x&255n)];
+ const t=[S1b(x8[0]),S2b(x8[1]),S3b(x8[2]),S4b(x8[3]),S2b(x8[4]),S3b(x8[5]),S4b(x8[6]),S1b(x8[7])];
+ const y=[t[0]^t[2]^t[3]^t[5]^t[6]^t[7],t[0]^t[1]^t[3]^t[4]^t[6]^t[7],t[0]^t[1]^t[2]^t[4]^t[5]^t[7],t[1]^t[2]^t[3]^t[4]^t[5]^t[6],t[0]^t[1]^t[5]^t[6]^t[7],t[1]^t[2]^t[4]^t[6]^t[7],t[2]^t[3]^t[4]^t[5]^t[7],t[0]^t[3]^t[4]^t[5]^t[6]];
+ let r=0n;for(const v of y)r=(r<<8n)|BigInt(v);return r;
+}
+function camFL(x,k){let x1=Number((x>>32n)&0xffffffffn),x2=Number(x&0xffffffffn),k1=Number((k>>32n)&0xffffffffn),k2=Number(k&0xffffffffn);x2^=rotl32(x1&k1,1);x1^=(x2|k2);return (BigInt(x1>>>0)<<32n)|BigInt(x2>>>0);}
+function camFLInv(y,k){let y1=Number((y>>32n)&0xffffffffn),y2=Number(y&0xffffffffn),k1=Number((k>>32n)&0xffffffffn),k2=Number(k&0xffffffffn);y1^=(y2|k2);y2^=rotl32(y1&k1,1);return (BigInt(y1>>>0)<<32n)|BigInt(y2>>>0);}
+function rotl32(x,n){x>>>=0;return ((x<<n)|(x>>>(32-n)))>>>0}
+function rot128(k,n){n=Number(n);let a=k[0],b=k[1];if(n>64){n-=64;[a,b]=[b,a]}const shift=BigInt(n),carryShift=BigInt(64-n);const t=a>>carryShift;const hi=u64((a<<shift)|(b>>carryShift));const lo=u64((b<<shift)|BigInt(t));return [hi,lo];}
+class Camellia{
+ constructor(key){
+  const kl=[bytesToU64(key,0),bytesToU64(key,8)],kr=[0n,0n];let d1=kl[0],d2=kl[1],ka,kb;
+  d2^=camF(d1,0xa09e667f3bcc908bn);d1^=camF(d2,0xb67ae8584caa73b2n);d1^=kl[0];d2^=kl[1];d2^=camF(d1,0xc6ef372fe94f82ben);d1^=camF(d2,0x54ff53a5f1d36f1cn);ka=[d1,d2];d1=ka[0]^kr[0];d2=ka[1]^kr[1];d2^=camF(d1,0x10e527fade682d1dn);d1^=camF(d2,0xb05688c2b3e6c1fdn);kb=[d1,d2];
+  this.kw=[0n,0n,0n,0n,0n];this.k=new Array(25).fill(0n);this.ke=new Array(7).fill(0n);
+  [this.kw[1],this.kw[2]]=rot128(kl,0);[this.k[1],this.k[2]]=rot128(ka,0);[this.k[3],this.k[4]]=rot128(kl,15);[this.k[5],this.k[6]]=rot128(ka,15);[this.ke[1],this.ke[2]]=rot128(ka,30);[this.k[7],this.k[8]]=rot128(kl,45);this.k[9]=rot128(ka,45)[0];this.k[10]=rot128(kl,60)[1];[this.k[11],this.k[12]]=rot128(ka,60);[this.ke[3],this.ke[4]]=rot128(kl,77);[this.k[13],this.k[14]]=rot128(kl,94);[this.k[15],this.k[16]]=rot128(ka,94);[this.k[17],this.k[18]]=rot128(kl,111);[this.kw[3],this.kw[4]]=rot128(ka,111);
+ }
+ encrypt(src){let d1=bytesToU64(src,0),d2=bytesToU64(src,8);d1^=this.kw[1];d2^=this.kw[2];d2^=camF(d1,this.k[1]);d1^=camF(d2,this.k[2]);d2^=camF(d1,this.k[3]);d1^=camF(d2,this.k[4]);d2^=camF(d1,this.k[5]);d1^=camF(d2,this.k[6]);d1=camFL(d1,this.ke[1]);d2=camFLInv(d2,this.ke[2]);d2^=camF(d1,this.k[7]);d1^=camF(d2,this.k[8]);d2^=camF(d1,this.k[9]);d1^=camF(d2,this.k[10]);d2^=camF(d1,this.k[11]);d1^=camF(d2,this.k[12]);d1=camFL(d1,this.ke[3]);d2=camFLInv(d2,this.ke[4]);d2^=camF(d1,this.k[13]);d1^=camF(d2,this.k[14]);d2^=camF(d1,this.k[15]);d1^=camF(d2,this.k[16]);d2^=camF(d1,this.k[17]);d1^=camF(d2,this.k[18]);d2^=this.kw[3];d1^=this.kw[4];return new Uint8Array([...u64ToBytes(d2),...u64ToBytes(d1)]);}
+ decrypt(src){let d2=bytesToU64(src,0),d1=bytesToU64(src,8);d1^=this.kw[4];d2^=this.kw[3];d1^=camF(d2,this.k[18]);d2^=camF(d1,this.k[17]);d1^=camF(d2,this.k[16]);d2^=camF(d1,this.k[15]);d1^=camF(d2,this.k[14]);d2^=camF(d1,this.k[13]);d2=camFL(d2,this.ke[4]);d1=camFLInv(d1,this.ke[3]);d1^=camF(d2,this.k[12]);d2^=camF(d1,this.k[11]);d1^=camF(d2,this.k[10]);d2^=camF(d1,this.k[9]);d1^=camF(d2,this.k[8]);d2^=camF(d1,this.k[7]);d2=camFL(d2,this.ke[2]);d1=camFLInv(d1,this.ke[1]);d1^=camF(d2,this.k[6]);d2^=camF(d1,this.k[5]);d1^=camF(d2,this.k[4]);d2^=camF(d1,this.k[3]);d1^=camF(d2,this.k[2]);d2^=camF(d1,this.k[1]);d2^=this.kw[2];d1^=this.kw[1];return new Uint8Array([...u64ToBytes(d1),...u64ToBytes(d2)]);}
+}
+
+// Самостоятельная браузерная реализация LOKI97.
+function gfMult(a,b,g,n){let p=0;a=u32(a);while(b){if(b&1)p^=a;a<<=1;if(a>=n)a^=g;b>>=1;}return p>>>0} function u32(x){return x>>>0}
+function lokiS1(x){x^=0x1fff;const y=gfMult(x,x,0x2911,0x2000);return gfMult(x,y,0x2911,0x2000)&255} function lokiS2(x){x^=0x7ff;const y=gfMult(x,x,0xaa7,0x800);return gfMult(x,y,0xaa7,0x800)&255}
+function lokiPByte(x){let h=0,l=0;for(let j=0;j<4;j++)if(x&(1<<j))l|=1<<(7+j*8);for(let j=4;j<8;j++)if(x&(1<<j))h|=1<<(7+(j-4)*8);return [h>>>0,l>>>0]}
+function lokiKP(A,B){const Al=Number((A>>32n)&0xffffffffn),Ar=Number(A&0xffffffffn),Br=Number(B&0xffffffffn);const left=(Al&~Br)|(Ar&Br),right=(Ar&~Br)|(Al&Br);return (u64(left)<<32n)|u64(right)}
+function lokiF(A,B){
+ const d=lokiKP(u64(A),u64(B));const dL=Number((d>>32n)&0xffffffffn),dR=Number(d&0xffffffffn);let eL=0,eR=0;
+ const sa=[lokiS1(((dL>>24)|(dR<<8))&0x1fff),lokiS2((dL>>16)&0x7ff),lokiS1((dL>>8)&0x1fff),lokiS2(dL&0x7ff),lokiS2(((dR>>24)|(dL<<8))&0x7ff),lokiS1((dR>>16)&0x1fff),lokiS2((dR>>8)&0x7ff),lokiS1(dR&0x1fff)];
+ for(let i=0;i<8;i++){const p=lokiPByte(sa[i]),shift=7-i;eL|=(p[0]>>>shift);eR|=(p[1]>>>shift);}
+ const Bl=Number((B>>32n)&0xffffffffn);let fL=(lokiS2(((eL>>24)&255)|((Bl>>21)&0x700))<<24)|(lokiS2(((eL>>16)&255)|((Bl>>18)&0x700))<<16)|(lokiS1(((eL>>8)&255)|((Bl>>13)&0x1f00))<<8)|lokiS1((eL&255)|((Bl>>8)&0x1f00));let fR=(lokiS2(((eR>>24)&255)|((Bl>>5)&0x700))<<24)|(lokiS2(((eR>>16)&255)|((Bl>>2)&0x700))<<16)|(lokiS1(((eR>>8)&255)|((Bl<<3)&0x1f00))<<8)|lokiS1((eR&255)|((Bl<<8)&0x1f00));return (u64(fL)<<32n)|u64(fR);
+}
+class Loki97{
+ constructor(key){this.subkeys=new Array(48).fill(0n);let k4=bytesToU64(key,0),k3=bytesToU64(key,8),k2,k1;if(key.length===16){k2=lokiF(k3,k4);k1=lokiF(k4,k3);}else{k2=bytesToU64(key,16);if(key.length===24)k1=lokiF(k4,k3);else k1=bytesToU64(key,24);}let deltaN=0x9e3779b97f4a7c15n;for(let i=0;i<48;i++){const t2=u64(u64(k1+k3)+deltaN),f=lokiF(t2,k2);this.subkeys[i]=u64(k4^f);k4=k3;k3=k2;k2=k1;k1=this.subkeys[i];deltaN=u64(deltaN+0x9e3779b97f4a7c15n);}}
+ encrypt(src){let L=bytesToU64(src,0),R=bytesToU64(src,8);let k=0;for(let i=0;i<16;i++){let nR=u64(R+this.subkeys[k++]);const f=lokiF(nR,this.subkeys[k++]);nR=u64(nR+this.subkeys[k++]);R=u64(L^f);L=nR;}return new Uint8Array([...u64ToBytes(R),...u64ToBytes(L)]);}
+ decrypt(src){let L=bytesToU64(src,0),R=bytesToU64(src,8);let k=47;for(let i=0;i<16;i++){let nR=u64(R-this.subkeys[k--]);const f=lokiF(nR,this.subkeys[k--]);nR=u64(nR-this.subkeys[k--]);R=u64(L^f);L=nR;}return new Uint8Array([...u64ToBytes(R),...u64ToBytes(L)]);}
+}
+</script>
+</body>
+</html>

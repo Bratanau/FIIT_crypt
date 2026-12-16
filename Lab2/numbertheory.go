@@ -22,21 +22,21 @@ type PrimePower struct {
 	Exponent uint
 }
 
+type BezoutResult struct {
+	GCD *big.Int
+	X *big.Int
+	Y *big.Int
+}
+
 func (NumberTheory) GCD(a, b *big.Int) (*big.Int, error) {
 	if err := requireIntegers(a, b); err != nil {
 		return nil, err
 	}
-	x, y := new(big.Int).Abs(new(big.Int).Set(a)), new(big.Int).Abs(new(big.Int).Set(b))
+	x, y := new(big.Int).Abs(a), new(big.Int).Abs(b)
 	for y.Sign() != 0 {
 		x, y = y, new(big.Int).Mod(x, y)
 	}
 	return x, nil
-}
-
-type BezoutResult struct {
-	GCD *big.Int
-	X   *big.Int
-	Y   *big.Int
 }
 
 func (NumberTheory) ExtendedGCD(a, b *big.Int) (BezoutResult, error) {
@@ -271,8 +271,6 @@ func (nt NumberTheory) EulerPhiByFactorization(n *big.Int) (*big.Int, error) {
 	return result, nil
 }
 
-// EulerPhiByDFT implements phi(n) = sum_{k=1}^n gcd(k,n) cos(2*pi*k/n).
-// Floating-point work is explicitly bounded; the result is rounded to an integer.
 func (nt NumberTheory) EulerPhiByDFT(n *big.Int) (*big.Int, error) {
 	if n == nil {
 		return nil, ErrNilInteger

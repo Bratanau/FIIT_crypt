@@ -22,9 +22,6 @@ const (
 	MillerRabin
 )
 
-// ProbabilisticTestBase implements the template method. Concrete tests supply
-// only oneRound; candidate handling and confidence-to-round conversion remain
-// common.
 type ProbabilisticTestBase struct {
 	oneRound     IterationHook
 	errorBound   float64

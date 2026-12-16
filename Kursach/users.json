@@ -1,0 +1,17 @@
+{
+  "1234": {
+    "login": "1234",
+    "salt": "6dab155948858f41fa0b5ef43e9b25b6",
+    "password": "b8ad3ab581a96bbfea6fb2fc56476a5f1cebc39d9190c12973e58136c655967e"
+  },
+  "abc": {
+    "login": "abc",
+    "salt": "49c5457d4393347b1ba07dfb13e3844f",
+    "password": "396ed0297e0cd2f1a26476505f18eeac98a5a8b467120960a2b997fb7b9057f7"
+  },
+  "student": {
+    "login": "student",
+    "salt": "7b503003b6465279403ac199282e67f2",
+    "password": "16f637b6245cd8e7cbc1e7bc5f85fc31ab3636a72ab4d5627f674b93bee4f468"
+  }
+}
