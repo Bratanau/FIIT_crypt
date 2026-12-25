@@ -1,7 +1,6 @@
 package main
 
 import (
-	"embed"
 	"encoding/base64"
 	"encoding/json"
 	"flag"
@@ -11,9 +10,6 @@ import (
 
 	"fiitcrypt/kursach/internal/store"
 )
-
-//go:embed web/index.html
-var webFiles embed.FS
 
 type credentials struct {
 	Login    string `json:"login"`
@@ -40,7 +36,6 @@ func main() {
 		log.Fatal(err)
 	}
 	a := &app{store: db}
-	http.HandleFunc("/", a.web)
 	http.HandleFunc("/api/register", a.register)
 	http.HandleFunc("/api/auth", a.auth)
 	http.HandleFunc("/api/files", a.files)
@@ -53,21 +48,6 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
-}
-
-func (a *app) web(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "page not found"})
-		return
-	}
-	content, err := webFiles.ReadFile("web/index.html")
-	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(content)
 }
 
 func (a *app) register(w http.ResponseWriter, r *http.Request) {
@@ -175,7 +155,10 @@ func (a *app) file(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "file not found"})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"file": record, "ciphertext": base64.StdEncoding.EncodeToString(data)})
+		writeJSON(w, http.StatusOK, map[string]any{
+			"file":       record,
+			"ciphertext": base64.StdEncoding.EncodeToString(data),
+		})
 	case http.MethodDelete:
 		if err := a.store.DeleteFile(owner, id); err != nil {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "file not found"})
