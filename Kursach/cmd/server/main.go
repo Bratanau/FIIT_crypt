@@ -12,14 +12,14 @@ import (
 )
 
 type credentials struct {
-	Login    string `json:"login"`
+	Login string `json:"login"`
 	Password string `json:"password"`
 }
 
 type uploadRequest struct {
-	Name       string `json:"name"`
-	Algorithm  string `json:"algorithm"`
-	PlainSize  int64  `json:"plainSize"`
+	Name string `json:"name"`
+	Algorithm string `json:"algorithm"`
+	PlainSize int64  `json:"plainSize"`
 	Ciphertext string `json:"ciphertext"`
 }
 

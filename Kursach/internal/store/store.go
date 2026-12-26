@@ -12,26 +12,26 @@ import (
 )
 
 type User struct {
-	Login    string `json:"login"`
-	Salt     string `json:"salt"`
+	Login string `json:"login"`
+	Salt string `json:"salt"`
 	Password string `json:"password"`
 }
 
 type FileRecord struct {
-	ID           string `json:"id"`
-	Owner        string `json:"owner"`
-	Name         string `json:"name"`
-	Algorithm    string `json:"algorithm"`
-	PlainSize    int64  `json:"plainSize"`
-	StoredSize   int64  `json:"storedSize"`
+	ID string `json:"id"`
+	Owner string `json:"owner"`
+	Name string `json:"name"`
+	Algorithm string `json:"algorithm"`
+	PlainSize int64 `json:"plainSize"`
+	StoredSize int64  `json:"storedSize"`
 	AbsolutePath string `json:"absolutePath"`
 }
 
 type Store struct {
-	mu     sync.RWMutex
-	dir    string
-	users  map[string]User
-	files  map[string]FileRecord
+	mu sync.RWMutex
+	dir string
+	users map[string]User
+	files map[string]FileRecord
 	tokens map[string]string
 }
 

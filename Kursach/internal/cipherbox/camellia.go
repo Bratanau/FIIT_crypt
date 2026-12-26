@@ -8,18 +8,18 @@ import (
 
 const (
 	camelliaBlockSize = 16
-	sigma1            = uint64(0xA09E667F3BCC908B)
-	sigma2            = uint64(0xB67AE8584CAA73B2)
-	sigma3            = uint64(0xC6EF372FE94F82BE)
-	sigma4            = uint64(0x54FF53A5F1D36F1C)
-	sigma5            = uint64(0x10E527FADE682D1D)
-	sigma6            = uint64(0xB05688C2B3E6C1FD)
+	sigma1 = uint64(0xA09E667F3BCC908B)
+	sigma2 = uint64(0xB67AE8584CAA73B2)
+	sigma3 = uint64(0xC6EF372FE94F82BE)
+	sigma4 = uint64(0x54FF53A5F1D36F1C)
+	sigma5 = uint64(0x10E527FADE682D1D)
+	sigma6 = uint64(0xB05688C2B3E6C1FD)
 )
 
 type Camellia struct {
-	kw   [5]uint64
-	k    [25]uint64
-	ke   [7]uint64
+	kw [5]uint64
+	k [25]uint64
+	ke [7]uint64
 	klen int
 }
 
@@ -42,6 +42,7 @@ func (c *Camellia) EncryptBlock(dst, src []byte) error {
 	d1, d2 := binary.BigEndian.Uint64(src[:8]), binary.BigEndian.Uint64(src[8:])
 	d1 ^= c.kw[1]
 	d2 ^= c.kw[2]
+	
 	d2 ^= camelliaF(d1, c.k[1])
 	d1 ^= camelliaF(d2, c.k[2])
 	d2 ^= camelliaF(d1, c.k[3])
@@ -49,6 +50,7 @@ func (c *Camellia) EncryptBlock(dst, src []byte) error {
 	d2 ^= camelliaF(d1, c.k[5])
 	d1 ^= camelliaF(d2, c.k[6])
 	d1, d2 = camelliaFL(d1, c.ke[1]), camelliaFLInv(d2, c.ke[2])
+
 	d2 ^= camelliaF(d1, c.k[7])
 	d1 ^= camelliaF(d2, c.k[8])
 	d2 ^= camelliaF(d1, c.k[9])
@@ -56,12 +58,14 @@ func (c *Camellia) EncryptBlock(dst, src []byte) error {
 	d2 ^= camelliaF(d1, c.k[11])
 	d1 ^= camelliaF(d2, c.k[12])
 	d1, d2 = camelliaFL(d1, c.ke[3]), camelliaFLInv(d2, c.ke[4])
+
 	d2 ^= camelliaF(d1, c.k[13])
 	d1 ^= camelliaF(d2, c.k[14])
 	d2 ^= camelliaF(d1, c.k[15])
 	d1 ^= camelliaF(d2, c.k[16])
 	d2 ^= camelliaF(d1, c.k[17])
 	d1 ^= camelliaF(d2, c.k[18])
+
 	if c.klen > 16 {
 		d1, d2 = camelliaFL(d1, c.ke[5]), camelliaFLInv(d2, c.ke[6])
 		d2 ^= camelliaF(d1, c.k[19])
@@ -101,6 +105,7 @@ func (c *Camellia) DecryptBlock(dst, src []byte) error {
 	d1 ^= camelliaF(d2, c.k[14])
 	d2 ^= camelliaF(d1, c.k[13])
 	d2, d1 = camelliaFL(d2, c.ke[4]), camelliaFLInv(d1, c.ke[3])
+
 	d1 ^= camelliaF(d2, c.k[12])
 	d2 ^= camelliaF(d1, c.k[11])
 	d1 ^= camelliaF(d2, c.k[10])
@@ -108,12 +113,14 @@ func (c *Camellia) DecryptBlock(dst, src []byte) error {
 	d1 ^= camelliaF(d2, c.k[8])
 	d2 ^= camelliaF(d1, c.k[7])
 	d2, d1 = camelliaFL(d2, c.ke[2]), camelliaFLInv(d1, c.ke[1])
+
 	d1 ^= camelliaF(d2, c.k[6])
 	d2 ^= camelliaF(d1, c.k[5])
 	d1 ^= camelliaF(d2, c.k[4])
 	d2 ^= camelliaF(d1, c.k[3])
 	d1 ^= camelliaF(d2, c.k[2])
 	d2 ^= camelliaF(d1, c.k[1])
+
 	d2 ^= c.kw[2]
 	d1 ^= c.kw[1]
 	binary.BigEndian.PutUint64(dst[:8], d1)
@@ -145,11 +152,14 @@ func (c *Camellia) expandKey(key []byte) {
 	d1, d2 := kl[0]^kr[0], kl[1]^kr[1]
 	d2 ^= camelliaF(d1, sigma1)
 	d1 ^= camelliaF(d2, sigma2)
+
 	d1 ^= kl[0]
 	d2 ^= kl[1]
+
 	d2 ^= camelliaF(d1, sigma3)
 	d1 ^= camelliaF(d2, sigma4)
 	ka[0], ka[1] = d1, d2
+
 	d1, d2 = ka[0]^kr[0], ka[1]^kr[1]
 	d2 ^= camelliaF(d1, sigma5)
 	d1 ^= camelliaF(d2, sigma6)
@@ -162,8 +172,10 @@ func (c *Camellia) expandKey(key []byte) {
 		c.k[5], c.k[6] = camelliaRotl128(ka, 15)
 		c.ke[1], c.ke[2] = camelliaRotl128(ka, 30)
 		c.k[7], c.k[8] = camelliaRotl128(kl, 45)
+
 		c.k[9], _ = camelliaRotl128(ka, 45)
 		_, c.k[10] = camelliaRotl128(kl, 60)
+
 		c.k[11], c.k[12] = camelliaRotl128(ka, 60)
 		c.ke[3], c.ke[4] = camelliaRotl128(kl, 77)
 		c.k[13], c.k[14] = camelliaRotl128(kl, 94)
@@ -175,14 +187,17 @@ func (c *Camellia) expandKey(key []byte) {
 		c.k[1], c.k[2] = camelliaRotl128(kb, 0)
 		c.k[3], c.k[4] = camelliaRotl128(kr, 15)
 		c.k[5], c.k[6] = camelliaRotl128(ka, 15)
+
 		c.ke[1], c.ke[2] = camelliaRotl128(kr, 30)
 		c.k[7], c.k[8] = camelliaRotl128(kb, 30)
 		c.k[9], c.k[10] = camelliaRotl128(kl, 45)
 		c.k[11], c.k[12] = camelliaRotl128(ka, 45)
+
 		c.ke[3], c.ke[4] = camelliaRotl128(kl, 60)
 		c.k[13], c.k[14] = camelliaRotl128(kr, 60)
 		c.k[15], c.k[16] = camelliaRotl128(kb, 60)
 		c.k[17], c.k[18] = camelliaRotl128(kl, 77)
+
 		c.ke[5], c.ke[6] = camelliaRotl128(ka, 77)
 		c.k[19], c.k[20] = camelliaRotl128(kr, 94)
 		c.k[21], c.k[22] = camelliaRotl128(ka, 94)

@@ -68,7 +68,7 @@ func (c *Loki97) makeKey(key []byte) {
 		k1 = lokiF(k4, k3)
 	} else {
 		k2 = binary.BigEndian.Uint64(key[16:24])
-		if len(key) == 192/8 {
+		if len(key) == 24 {
 			k1 = lokiF(k4, k3)
 		} else {
 			k1 = binary.BigEndian.Uint64(key[24:32])
@@ -140,12 +140,14 @@ func lokiKP(A, B uint64) uint64 {
 func lokiF(A, B uint64) uint64 {
 	d := lokiKP(A, B)
 	dL, dR := uint32(d>>32), uint32(d)
+
 	s := lokiS1(int((dL>>24 | dR<<8) & 0x1fff))
 	eL, eR := lokiP(s, 7)
 	s = lokiS2(int((dL >> 16) & 0x7ff))
 	pL, pR := lokiP(s, 6)
 	eL |= pL
 	eR |= pR
+
 	s = lokiS1(int((dL >> 8) & 0x1fff))
 	pL, pR = lokiP(s, 5)
 	eL |= pL
@@ -154,6 +156,7 @@ func lokiF(A, B uint64) uint64 {
 	pL, pR = lokiP(s, 4)
 	eL |= pL
 	eR |= pR
+
 	s = lokiS2(int((dR>>24 | dL<<8) & 0x7ff))
 	pL, pR = lokiP(s, 3)
 	eL |= pL
@@ -162,6 +165,7 @@ func lokiF(A, B uint64) uint64 {
 	pL, pR = lokiP(s, 2)
 	eL |= pL
 	eR |= pR
+
 	s = lokiS2(int((dR >> 8) & 0x7ff))
 	pL, pR = lokiP(s, 1)
 	eL |= pL
@@ -176,6 +180,7 @@ func lokiF(A, B uint64) uint64 {
 	fL |= uint32(lokiS2(int(((eL>>16)&0xff)|((Bl>>18)&0x700)))) << 16
 	fL |= uint32(lokiS1(int(((eL>>8)&0xff)|((Bl>>13)&0x1f00)))) << 8
 	fL |= uint32(lokiS1(int((eL & 0xff) | ((Bl >> 8) & 0x1f00))))
+	
 	fR := uint32(lokiS2(int(((eR>>24)&0xff)|((Bl>>5)&0x700)))) << 24
 	fR |= uint32(lokiS2(int(((eR>>16)&0xff)|((Bl>>2)&0x700)))) << 16
 	fR |= uint32(lokiS1(int(((eR>>8)&0xff)|((Bl<<3)&0x1f00)))) << 8

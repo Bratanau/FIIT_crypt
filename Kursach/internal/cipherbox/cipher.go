@@ -24,9 +24,8 @@ func EncryptECB(c BlockCipher, plain []byte) ([]byte, error) {
 	}
 	out := make([]byte, len(padded))
 	for i := 0; i < len(padded); i += c.BlockSize() {
-		if err := c.EncryptBlock(out[i:i+c.BlockSize()], padded[i:i+c.BlockSize()]); err != nil {
-			return nil, err
-		}
+		err := c.EncryptBlock(out[i:i+c.BlockSize()], padded[i:i+c.BlockSize()])
+		if err != nil { return nil, err	}
 	}
 	return out, nil
 }
@@ -37,9 +36,8 @@ func DecryptECB(c BlockCipher, cipherText []byte) ([]byte, error) {
 	}
 	padded := make([]byte, len(cipherText))
 	for i := 0; i < len(cipherText); i += c.BlockSize() {
-		if err := c.DecryptBlock(padded[i:i+c.BlockSize()], cipherText[i:i+c.BlockSize()]); err != nil {
-			return nil, err
-		}
+		err := c.DecryptBlock(padded[i:i+c.BlockSize()], cipherText[i:i+c.BlockSize()])
+		if err != nil { return nil, err }
 	}
 	padding := int(padded[len(padded)-1])
 	if padding < 1 || padding > c.BlockSize() || padding > len(padded) {

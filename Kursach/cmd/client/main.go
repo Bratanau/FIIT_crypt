@@ -25,17 +25,17 @@ import (
 const serverURL = "http://127.0.0.1:8080"
 
 var (
-	titleStyle    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("15")).Background(lipgloss.Color("12")).Padding(0, 1)
+	titleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("15")).Background(lipgloss.Color("12")).Padding(0, 1)
 	subtitleStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("241"))
-	focusedStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("205")).Bold(true)
-	blurredStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
+	focusedStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("205")).Bold(true)
+	blurredStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
 	selectedStyle = lipgloss.NewStyle().Background(lipgloss.Color("12")).Foreground(lipgloss.Color("15"))
-	errorStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true)
-	okStyle       = lipgloss.NewStyle().Foreground(lipgloss.Color("42"))
-	buttonStyle   = lipgloss.NewStyle().Padding(0, 2).Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("240"))
-	buttonActive  = lipgloss.NewStyle().Padding(0, 2).Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("205")).Foreground(lipgloss.Color("205")).Bold(true)
-	helpStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("241")).Italic(true)
-	boxStyle      = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("240")).Padding(1, 2)
+	errorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true)
+	okStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("42"))
+	buttonStyle = lipgloss.NewStyle().Padding(0, 2).Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("240"))
+	buttonActive = lipgloss.NewStyle().Padding(0, 2).Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("205")).Foreground(lipgloss.Color("205")).Bold(true)
+	helpStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("241")).Italic(true)
+	boxStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("240")).Padding(1, 2)
 )
 
 type state int
@@ -48,20 +48,20 @@ const (
 )
 
 type FileRecord struct {
-	ID           string `json:"id"`
-	Owner        string `json:"owner"`
-	Name         string `json:"name"`
-	Algorithm    string `json:"algorithm"`
-	PlainSize    int64  `json:"plainSize"`
-	StoredSize   int64  `json:"storedSize"`
+	ID string `json:"id"`
+	Owner string `json:"owner"`
+	Name string `json:"name"`
+	Algorithm string `json:"algorithm"`
+	PlainSize int64  `json:"plainSize"`
+	StoredSize int64  `json:"storedSize"`
 	AbsolutePath string `json:"absolutePath"`
 }
 
 type apiMsg struct {
-	kind   string
+	kind string
 	status int
-	body   []byte
-	err    error
+	body []byte
+	err error
 }
 
 type model struct {
@@ -69,33 +69,33 @@ type model struct {
 
 	loading bool
 	spinner spinner.Model
-	err     string
-	status  string
+	err string
+	status string
 
-	loginInput    textinput.Model
+	loginInput textinput.Model
 	passwordInput textinput.Model
-	authFocus     int
+	authFocus int
 
 	token string
-	user  string
+	user string
 
-	files  []FileRecord
+	files []FileRecord
 	cursor int
 
-	uploadPath  textinput.Model
-	uploadKey   textinput.Model
-	uploadAlgo  int
+	uploadPath textinput.Model
+	uploadKey textinput.Model
+	uploadAlgo int
 	uploadFocus int
 
-	downloadIdx   int
-	downloadKey   textinput.Model
-	downloadOut   textinput.Model
+	downloadIdx int
+	downloadKey textinput.Model
+	downloadOut textinput.Model
 	downloadFocus int
 }
 
 func initialModel() model {
 	m := model{
-		state:   stateAuth,
+		state: stateAuth,
 		spinner: spinner.New(spinner.WithSpinner(spinner.Dot)),
 	}
 
